@@ -120,7 +120,7 @@ spec:
               - --file
               - "{{ template "scripts_dir" . }}/lifecycle_preStop.sql"
         # When reusing an already existing volume it sometimes happens that the permissions
-        # of the PGDATA and/or wal directory are incorrect. To guard against this, we always correctly
+        # of the PGDATA and/or WAL directory are incorrect. To guard against this, we always correctly
         # set the permissons of these directories before we hand over to Patroni.
         # We also create all the tablespaces that are defined, to ensure a smooth restore/recovery on a
         # pristine set of Volumes.
@@ -137,7 +137,15 @@ spec:
           - "-c"
           - |
             {{ .Values.debug.execStartPre }}
-            install -o postgres -g postgres -d -m 0700 {{ include "data_directory" . | quote }} {{ include "wal_directory" . | quote }} || exit 1
+            for dir in {{ include "data_directory" . | quote }} {{ include "wal_directory" . | quote }}; do
+              if [ -d "$dir" ]; then
+                chmod 00700 "$dir"
+                chown postgres:postgres "$dir"
+              else
+                install -o postgres -g postgres -d -m 0700 "$dir"
+              fi
+            done || exit 1
+            
             TABLESPACES={{ $.Values.persistentVolumes.tablespaces | default dict | keys | join " " | quote }}
             for tablespace in {{ $.Values.persistentVolumes.tablespaces | default dict | keys | join " " }}; do
               install -o postgres -g postgres -d -m 0700 "{{ include "tablespaces_dir" . }}/${tablespace}/data"
