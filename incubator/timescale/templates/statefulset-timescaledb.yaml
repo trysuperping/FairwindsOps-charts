@@ -137,6 +137,7 @@ spec:
           - "-c"
           - |
             {{ .Values.debug.execStartPre }}
+
             for dir in {{ include "data_directory" . | quote }} {{ include "wal_directory" . | quote }}; do
               if [ -d "$dir" ]; then
                 chmod 00700 "$dir"
@@ -145,7 +146,7 @@ spec:
                 install -o postgres -g postgres -d -m 0700 "$dir"
               fi
             done || exit 1
-            
+
             TABLESPACES={{ $.Values.persistentVolumes.tablespaces | default dict | keys | join " " | quote }}
             for tablespace in {{ $.Values.persistentVolumes.tablespaces | default dict | keys | join " " }}; do
               install -o postgres -g postgres -d -m 0700 "{{ include "tablespaces_dir" . }}/${tablespace}/data"
